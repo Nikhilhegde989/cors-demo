@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CORS Live Visualizer</title>
+  <script>
+    // Apply saved theme before paint to avoid flash
+    const _t = localStorage.getItem('cors-theme');
+    if (_t) document.documentElement.setAttribute('data-theme', _t);
+  </script>
+  <style>
+    /* ── THEME TOKENS ─────────────────────────────────────────── */
+    :root {
+      --bg:             #0d1117;
+      --bg-card:        rgba(22,27,34,0.75);
+      --card-border:    rgba(48,54,61,0.9);
+      --card-shadow:    none;
+      --text:           #e6edf3;
+      --text-muted:     #6b7280;
+      --text-dim:       #3d4451;
+      --text-label:     #4b5563;
+      --grid-dot:       rgba(56,189,248,0.06);
+
+      --node-b-bg:      rgba(56,189,248,0.08);
+      --node-b-border:  rgba(56,189,248,0.25);
+      --node-b-color:   #38bdf8;
+      --node-s-bg:      rgba(167,139,250,0.08);
+      --node-s-border:  rgba(167,139,250,0.25);
+      --node-s-color:   #a78bfa;
+
+      --glow-b:         0 0 20px rgba(56,189,248,0.42);
+      --glow-b-border:  rgba(56,189,248,0.75);
+      --glow-s:         0 0 20px rgba(167,139,250,0.42);
+      --glow-s-border:  rgba(167,139,250,0.75);
+      --glow-err:       0 0 22px rgba(251,113,133,0.48);
+      --glow-err-border:rgba(251,113,133,0.7);
+      --glow-ok:        0 0 22px rgba(52,211,153,0.48);
+      --glow-ok-border: rgba(52,211,153,0.7);
+
+      --track:          rgba(255,255,255,0.07);
+      --barrier-idle:   rgba(75,85,99,0.45);
+      --barrier-tag:    #3d4451;
+      --barrier-block:  #fb7185;
+      --barrier-block-glow: rgba(251,113,133,0.65);
+      --barrier-allow:  #34d399;
+      --barrier-allow-glow: rgba(52,211,153,0.65);
+
+      --success:        #34d399;
+      --success-bg:     rgba(52,211,153,0.1);
+      --success-border: rgba(52,211,153,0.32);
+      --error:          #fb7185;
+      --error-bg:       rgba(251,113,133,0.1);
+      --error-border:   rgba(251,113,133,0.32);
+      --warn:           #fbbf24;
+      --warn-bg:        rgba(251,191,36,0.1);
+      --warn-border:    rgba(251,191,36,0.3);
+
+      --pill-idle-bg:   rgba(75,85,99,0.22);
+      --pill-idle-c:    #4b5563;
+      --pill-idle-bd:   rgba(75,85,99,0.32);
+
+      --accent:         #38bdf8;
+      --accent-bg:      rgba(56,189,248,0.08);
+      --accent-border:  rgba(56,189,248,0.3);
+      --btn-color:      #38bdf8;
+      --btn-hvr-bg:     rgba(56,189,248,0.15);
+      --btn-hvr-bd:     rgba(56,189,248,0.55);
+      --btn-hvr-c:      #7dd3fc;
+
+      --hp-bg:          rgba(1,4,9,0.55);
+      --hp-border:      rgba(48,54,61,0.75);
+      --hk:             #38bdf8;
+      --hv:             #8b98a8;
+      --hdim:           #3d4451;
+
+      --pill-bg:        rgba(56,189,248,0.08);
+      --pill-border:    rgba(56,189,248,0.25);
+      --pill-c:         #38bdf8;
+
+      --cb-border:      rgba(251,113,133,0.45);
+      --ca-border:      rgba(52,211,153,0.45);
+      --cactive-shadow: 0 0 34px rgba(56,189,248,0.08);
+
+      --term-bg:        #010409;
+      --tbar-bg:        rgba(13,17,23,0.95);
+      --tbar-bd:        rgba(48,54,61,0.6);
+      --ttitle-c:       #2d333b;
+      --conn-c:         #2d333b;
+      --cdot-off:       #21262d;
+
+      --t-ts:           #1e2431;
+      --t-in:           #38bdf8;
+      --t-path:         #a5d8ff;
+      --t-orig:         #4b5563;
+      --t-out:          #34d399;
+      --t-ok:           #34d399;
+      --t-bad:          #fb7185;
+      --t-sys:          #1e2431;
+
+      --legend-c:       #3d4451;
+      --hint-c:         #3d4451;
+      --toggle-icon:    "☀️";
+
+      --glow-bypass:        0 0 20px rgba(251,191,36,0.42);
+      --glow-bypass-border: rgba(251,191,36,0.75);
+      --barrier-bypass:     #fbbf24;
+      --barrier-bypass-glow:rgba(251,191,36,0.65);
+      --cb-bypass:          rgba(251,191,36,0.45);
+    }
+
+    [data-theme="light"] {
+      --bg:             #f0f4f8;
+      --bg-card:        #ffffff;
+      --card-border:    #dde3ea;
+      --card-shadow:    0 1px 4px rgba(0,0,0,0.07), 0 6px 20px rgba(0,0,0,0.04);
+      --text:           #111827;
+      --text-muted:     #4b5563;
+      --text-dim:       #9ca3af;
+      --text-label:     #6b7280;
+      --grid-dot:       rgba(29,78,216,0.05);
+
+      --node-b-bg:      #eff6ff;
+      --node-b-border:  #93c5fd;
+      --node-b-color:   #1d4ed8;
+      --node-s-bg:      #faf5ff;
+      --node-s-border:  #c4b5fd;
+      --node-s-color:   #6d28d9;
+
+      --glow-b:         0 0 20px rgba(29,78,216,0.22);
+      --glow-b-border:  rgba(29,78,216,0.55);
+      --glow-s:         0 0 20px rgba(109,40,217,0.22);
+      --glow-s-border:  rgba(109,40,217,0.55);
+      --glow-err:       0 0 22px rgba(225,29,72,0.28);
+      --glow-err-border:rgba(225,29,72,0.55);
+      --glow-ok:        0 0 22px rgba(5,150,105,0.28);
+      --glow-ok-border: rgba(5,150,105,0.55);
+
+      --track:          #dde3ea;
+      --barrier-idle:   #c5cdd8;
+      --barrier-tag:    #9ca3af;
+      --barrier-block:  #e11d48;
+      --barrier-block-glow: rgba(225,29,72,0.38);
+      --barrier-allow:  #059669;
+      --barrier-allow-glow: rgba(5,150,105,0.38);
+
+      --success:        #059669;
+      --success-bg:     #ecfdf5;
+      --success-border: #6ee7b7;
+      --error:          #e11d48;
+      --error-bg:       #fff1f2;
+      --error-border:   #fda4af;
+      --warn:           #d97706;
+      --warn-bg:        #fffbeb;
+      --warn-border:    #fcd34d;
+
+      --pill-idle-bg:   #f3f4f6;
+      --pill-idle-c:    #6b7280;
+      --pill-idle-bd:   #d1d5db;
+
+      --accent:         #1d4ed8;
+      --accent-bg:      #eff6ff;
+      --accent-border:  #93c5fd;
+      --btn-color:      #1d4ed8;
+      --btn-hvr-bg:     #dbeafe;
+      --btn-hvr-bd:     #60a5fa;
+      --btn-hvr-c:      #1e40af;
+
+      --hp-bg:          #f9fafb;
+      --hp-border:      #e5e7eb;
+      --hk:             #1d4ed8;
+      --hv:             #4b5563;
+      --hdim:           #9ca3af;
+
+      --pill-bg:        #eff6ff;
+      --pill-border:    #93c5fd;
+      --pill-c:         #1d4ed8;
+
+      --cb-border:      rgba(225,29,72,0.4);
+      --ca-border:      rgba(5,150,105,0.4);
+      --cactive-shadow: 0 0 34px rgba(29,78,216,0.1);
+
+      /* Terminal always stays dark */
+      --term-bg:        #0d1117;
+      --tbar-bg:        #161b22;
+      --tbar-bd:        rgba(48,54,61,0.6);
+      --ttitle-c:       #2d333b;
+      --conn-c:         #2d333b;
+      --cdot-off:       #21262d;
+
+      --t-ts:           #1e2431;
+      --t-in:           #38bdf8;
+      --t-path:         #a5d8ff;
+      --t-orig:         #6b7280;
+      --t-out:          #34d399;
+      --t-ok:           #34d399;
+      --t-bad:          #fb7185;
+      --t-sys:          #1e2431;
+
+      --legend-c:       #6b7280;
+      --hint-c:         #9ca3af;
+      --toggle-icon:    "🌙";
+
+      --glow-bypass:        0 0 20px rgba(217,119,6,0.25);
+      --glow-bypass-border: rgba(217,119,6,0.6);
+      --barrier-bypass:     #d97706;
+      --barrier-bypass-glow:rgba(217,119,6,0.5);
+      --cb-bypass:          rgba(217,119,6,0.4);
+    }
+
+    /* ── BASE ─────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 52px 32px 48px;
+    }
+
+    /* ── THEME TOGGLE ─────────────────────────────────────────── */
+    .toggle {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      z-index: 100;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      background: var(--bg-card);
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+      box-shadow: var(--card-shadow);
+    }
+
+    .toggle:hover {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      box-shadow: 0 0 12px rgba(56,189,248,0.15);
+    }
+
+    /* ── HEADER ───────────────────────────────────────────────── */
+    header { text-align: center; margin-bottom: 52px; }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--pill-bg);
+      border: 1px solid var(--pill-border);
+      border-radius: 999px;
+      padding: 4px 14px 4px 10px;
+      font-size: 0.68rem;
+      color: var(--pill-c);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      transition: background 0.3s, border-color 0.3s, color 0.3s;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: blink 1.4s ease infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; box-shadow: 0 0 6px var(--accent); }
+      50%       { opacity: 0.25; box-shadow: none; }
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #f0f4f8 20%, #38bdf8 55%, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    [data-theme="light"] h1 {
+      background: linear-gradient(135deg, #1e293b 20%, #1d4ed8 55%, #7c3aed);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    .tagline { color: var(--text-muted); font-size: 0.92rem; }
+    .hint    { margin-top: 8px; font-size: 0.68rem; color: var(--hint-c); letter-spacing: 0.06em; }
+
+    /* ── PAGE LAYOUT ─────────────────────────────────────────── */
+    .page-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 460px;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .demos-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .terminal-col {
+      position: sticky;
+      top: 24px;
+    }
+
+    .terminal-col .tbody {
+      height: calc(100vh - 200px);
+      min-height: 420px;
+    }
+
+    /* ── SECTION SEPARATOR ───────────────────────────────────── */
+    .section-sep {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 8px 0 4px;
+    }
+
+    .section-sep::before,
+    .section-sep::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--card-border);
+    }
+
+    .section-sep-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-label);
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    @media (max-width: 1100px) {
+      .page-layout { grid-template-columns: 1fr; }
+      .terminal-col { position: static; }
+      .terminal-col .tbody { height: 260px; }
+      h1 { font-size: 1.9rem; }
+    }
+
+    /* ── CARD ─────────────────────────────────────────────────── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: var(--card-shadow);
+      transition: border-color 0.4s, box-shadow 0.4s, background 0.3s;
+    }
+
+    .card.is-blocked { border-color: var(--cb-border); }
+    .card.is-allowed { border-color: var(--ca-border); }
+    .card.is-active  { box-shadow: var(--cactive-shadow); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .card-label {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-label);
+    }
+
+    .pill {
+      font-size: 0.6rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+      transition: all 0.25s;
+    }
+
+    .p-idle    { background: var(--pill-idle-bg); color: var(--pill-idle-c); border: 1px solid var(--pill-idle-bd); }
+    .p-sending { background: var(--warn-bg);  color: var(--warn);    border: 1px solid var(--warn-border); }
+    .p-blocked { background: var(--error-bg); color: var(--error);   border: 1px solid var(--error-border); }
+    .p-allowed { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+
+    /* ── FLOW VIZ ─────────────────────────────────────────────── */
+    .flow { position: relative; height: 118px; margin-bottom: 16px; overflow: visible; }
+
+    .flow-row {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      overflow: visible;
+    }
+
+    .node {
+      flex-shrink: 0;
+      width: 72px;
+      height: 78px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: box-shadow 0.35s, border-color 0.35s, background 0.3s;
+    }
+
+    .node-ico  { font-size: 1.4rem; line-height: 1; }
+    .node-name { font-size: 0.55rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .node-port { font-size: 0.52rem; opacity: 0.45; }
+
+    .nb { background: var(--node-b-bg); border: 1px solid var(--node-b-border); color: var(--node-b-color); }
+    .ns { background: var(--node-s-bg); border: 1px solid var(--node-s-border); color: var(--node-s-color); }
+
+    .glow-b   { box-shadow: var(--glow-b);   border-color: var(--glow-b-border)   !important; }
+    .glow-s   { box-shadow: var(--glow-s);   border-color: var(--glow-s-border)   !important; }
+    .glow-err { box-shadow: var(--glow-err); border-color: var(--glow-err-border) !important; }
+    .glow-ok  { box-shadow: var(--glow-ok);  border-color: var(--glow-ok-border)  !important; }
+
+    /* Track */
+    .track { flex: 1; position: relative; height: 100%; overflow: visible; }
+
+    .track-line {
+      position: absolute;
+      top: 50%; left: 0; right: 0;
+      height: 1px;
+      background: var(--track);
+      transform: translateY(-50%);
+    }
+
+    /* CORS barrier */
+    .barrier {
+      position: absolute;
+      left: 16%; top: 0; bottom: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .barrier-line {
+      width: 2px;
+      height: 34px;
+      background: var(--barrier-idle);
+      border-radius: 1px;
+      transition: background 0.35s, box-shadow 0.35s;
+    }
+
+    .barrier-tag {
+      font-size: 0.46rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--barrier-tag);
+      transition: color 0.35s;
+      white-space: nowrap;
+    }
+
+    /* curl scenario — no browser to enforce CORS */
+    .barrier-curl-na .barrier-tag {
+      opacity: 0.45;
+      font-style: italic;
+      letter-spacing: 0.06em;
+    }
+    .barrier-curl-na .barrier-line {
+      opacity: 0.28;
+      background: var(--barrier-idle);
+    }
+
+    /* info callout used in curl card */
+    .cors-bypass-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-top: 0;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 9px;
+      font-size: 0.67rem;
+      color: var(--warn);
+      line-height: 1.55;
+    }
+    .cors-bypass-note .note-icon { flex-shrink: 0; font-style: normal; opacity: 0.85; }
+    .cors-bypass-note strong { font-weight: 700; color: inherit; }
+    .cors-bypass-note code {
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.95em;
+      background: rgba(251,191,36,0.15);
+      border-radius: 3px;
+      padding: 0 3px;
+      color: inherit;
+    }
+
+    .bx-blocked .barrier-line { background: var(--barrier-block); box-shadow: 0 0 10px var(--barrier-block-glow); }
+    .bx-blocked .barrier-tag  { color: var(--barrier-block); }
+    .bx-allowed .barrier-line { background: var(--barrier-allow); box-shadow: 0 0 10px var(--barrier-allow-glow); }
+    .bx-allowed .barrier-tag  { color: var(--barrier-allow); }
+
+    .pkt {
+      position: absolute;
+      top: 50%;
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ── HEADERS PANEL ────────────────────────────────────────── */
+    .hpanel {
+      background: var(--hp-bg);
+      border: 1px solid var(--hp-border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 0.72rem;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      min-height: 84px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 14px;
+      transition: background 0.3s, border-color 0.3s;
+    }
+
+    .hr   { display: flex; gap: 7px; align-items: baseline; flex-wrap: wrap; }
+    .hk   { color: var(--hk); flex-shrink: 0; }
+    .hv   { color: var(--hv); }
+    .hok  { color: var(--success); }
+    .hbad { color: var(--error); }
+    .hdim { color: var(--hdim); font-style: italic; }
+
+    /* ── BUTTON ───────────────────────────────────────────────── */
+    .btn {
+      width: 100%;
+      padding: 11px 16px;
+      background: var(--accent-bg);
+      color: var(--btn-color);
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--btn-hvr-bg);
+      border-color: var(--btn-hvr-bd);
+      color: var(--btn-hvr-c);
+    }
+
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── TERMINAL ─────────────────────────────────────────────── */
+    .terminal {
+      background: var(--term-bg);
+      border: 1px solid var(--tbar-bd);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .tbar {
+      background: var(--tbar-bg);
+      border-bottom: 1px solid var(--tbar-bd);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tdots { display: flex; gap: 5px; }
+    .td    { width: 10px; height: 10px; border-radius: 50%; }
+
+    .ttitle {
+      flex: 1;
+      text-align: center;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ttitle-c);
+      font-family: 'SF Mono', monospace;
+    }
+
+    .conn { display: flex; align-items: center; gap: 5px; font-size: 0.6rem; color: var(--conn-c); }
+
+    .cdot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--cdot-off);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .cdot.live { background: var(--success); box-shadow: 0 0 5px var(--barrier-allow-glow); }
+
+    .tbody {
+      padding: 16px 20px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+      font-size: 0.72rem;
+      line-height: 1.8;
+    }
+
+    .tbody::-webkit-scrollbar { width: 3px; }
+    .tbody::-webkit-scrollbar-thumb { background: #21262d; border-radius: 2px; }
+
+    .tl { display: flex; gap: 10px; animation: slide-in 0.15s ease; flex-wrap: wrap; }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateX(-6px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .tts  { color: var(--t-ts);  flex-shrink: 0; }
+    .tin  { color: var(--t-in);  }
+    .tpath{ color: var(--t-path);}
+    .torg { color: var(--t-orig);}
+    .tout { color: var(--t-out); }
+    .tstat{ color: var(--t-out); }
+    .tok  { color: var(--t-ok);  }
+    .tbad { color: var(--t-bad); }
+    .tsys { color: var(--t-sys); }
+    .tproc{ color: #6b7280; }
+
+    /* ── CURL / BYPASS CARD ───────────────────────────────────── */
+    .curl-card { grid-column: 1 / -1; }
+
+    .node-curl {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+    }
+
+    .glow-bypass   { box-shadow: var(--glow-bypass);   border-color: var(--glow-bypass-border)   !important; }
+    .bx-bypass .barrier-line { background: var(--barrier-bypass); box-shadow: 0 0 10px var(--barrier-bypass-glow); }
+    .bx-bypass .barrier-tag  { color: var(--barrier-bypass); }
+    .card.is-bypass { border-color: var(--cb-bypass); }
+    .p-bypass { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+
+    .btn-bypass {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .btn-bypass:hover:not(:disabled) {
+      background: rgba(251,191,36,0.18);
+      border-color: rgba(251,191,36,0.5);
+    }
+
+
+    .curl-ref {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hp-border);
+    }
+
+    .curl-ref-label {
+      display: block;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .curl-ref-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--term-bg);
+      border: 1px solid var(--tbar-bd);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .curl-ref-cmd {
+      flex: 1;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.68rem;
+      color: #a5d8ff;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      background: rgba(255,255,255,0.05);
+      color: #4b5563;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .copy-btn:hover { background: rgba(255,255,255,0.1); color: #e6edf3; }
+    .copy-btn.copied { color: var(--t-ok); border-color: rgba(52,211,153,0.3); }
+
+    /* ── LEGEND ───────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 20px;
+      font-size: 0.65rem;
+      color: var(--legend-c);
+    }
+
+    .leg { display: flex; align-items: center; gap: 6px; }
+    .leg-dot { width: 7px; height: 7px; border-radius: 50%; }
+  </style>
+</head>
+<body>
+
+<button class="toggle" id="toggle" onclick="toggleTheme()" title="Toggle theme">
+  <span id="toggle-icon">☀️</span>
+</button>
+
+<div class="wrap">
+
+  <header>
+    <div class="live-pill"><div class="live-dot"></div>Live Demo</div>
+    <h1>CORS Visualizer</h1>
+    <p class="tagline">Watch the browser enforce origin policy — in real time</p>
+    <p class="hint">press A · B · C · D · E · F · G to fire demos</p>
+  </header>
+
+  <div class="page-layout">
+
+  <!-- ── LEFT: ALL DEMO CARDS ──────────────────────────────────── -->
+  <div class="demos-col">
+
+    <div class="section-sep"><span class="section-sep-label">Origin Policy</span></div>
+
+    <!-- BLOCKED -->
+    <div class="card" id="c-b">
+      <div class="card-header">
+        <span class="card-label">Scenario A — Origin Blocked</span>
+        <span class="pill p-idle" id="sp-b">IDLE</span>
+      </div>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node nb" id="nb-b">
+            <div class="node-ico">🌐</div>
+            <div class="node-name">Browser</div>
+            <div class="node-port">:5174</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier" id="bx-b">
+              <div class="barrier-tag">🛡 cors</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-b"></div>
+            <div class="pkt" id="pr-b"></div>
+          </div>
+          <div class="node ns" id="ns-b">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+      <div class="hpanel" id="hd-b">
+        <span class="hdim">headers appear after request</span>
+      </div>
+      <button class="btn" id="btn-b" onclick="run('b')">
+        send GET /api/strict &nbsp;→&nbsp; only :5173 allowed
+      </button>
+    </div>
+
+    <!-- ALLOWED -->
+    <div class="card" id="c-a">
+      <div class="card-header">
+        <span class="card-label">Scenario B — Origin Allowed</span>
+        <span class="pill p-idle" id="sp-a">IDLE</span>
+      </div>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node nb" id="nb-a">
+            <div class="node-ico">🌐</div>
+            <div class="node-name">Browser</div>
+            <div class="node-port">:5174</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier" id="bx-a">
+              <div class="barrier-tag">🛡 cors</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-a"></div>
+            <div class="pkt" id="pr-a"></div>
+          </div>
+          <div class="node ns" id="ns-a">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+      <div class="hpanel" id="hd-a">
+        <span class="hdim">headers appear after request</span>
+      </div>
+      <button class="btn" id="btn-a" onclick="run('a')">
+        send GET /api/open &nbsp;→&nbsp; all origins allowed
+      </button>
+    </div>
+
+    <!-- SCENARIO C: CURL SPOOFING -->
+    <div class="card" id="c-c">
+      <div class="card-header">
+        <span class="card-label">Scenario C — curl spoofing Origin: google.com</span>
+        <span class="pill p-idle" id="sp-c">IDLE</span>
+      </div>
+
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node node-curl" id="nb-c">
+            <div class="node-ico">💻</div>
+            <div class="node-name">curl</div>
+            <div class="node-port">google.com</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier barrier-curl-na" id="bx-c">
+              <div class="barrier-tag">cors n/a</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-c"></div>
+            <div class="pkt" id="pr-c"></div>
+          </div>
+          <div class="node ns" id="ns-c">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cors-bypass-note">
+        <span class="note-icon">⚠</span>
+        <span>CORS is enforced by browsers, not servers. <strong>curl has no browser</strong> — it reads the response regardless of <code>Access-Control-Allow-Origin</code> headers.</span>
+      </div>
+
+      <div class="hpanel" id="hd-c">
+        <span class="hdim">headers appear after request</span>
+      </div>
+
+      <button class="btn btn-bypass" id="btn-c" onclick="runCurl()">
+        send as google.com → /api/strict &nbsp;·&nbsp; curl bypasses CORS entirely
+      </button>
+
+      <div class="curl-ref">
+        <span class="curl-ref-label">equivalent curl command</span>
+        <div class="curl-ref-row">
+          <code class="curl-ref-cmd" id="cmd-0"></code>
+          <button class="copy-btn" onclick="copyCmd(0, this)">copy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-sep"><span class="section-sep-label">Preflight Requests</span></div>
+
+    <!-- SCENARIO D: Simple GET — No Preflight -->
+    <div class="card" id="c-d">
+      <div class="card-header">
+        <span class="card-label">Scenario D — Simple GET</span>
+        <span class="pill p-idle" id="sp-d">IDLE</span>
+      </div>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node nb" id="nb-d">
+            <div class="node-ico">🌐</div>
+            <div class="node-name">Browser</div>
+            <div class="node-port">:5174</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier" id="bx-d">
+              <div class="barrier-tag">🛡 cors</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-d"></div>
+            <div class="pkt" id="pr-d"></div>
+          </div>
+          <div class="node ns" id="ns-d">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+      <div class="hpanel" id="hd-d">
+        <span class="hdim">headers appear after request</span>
+      </div>
+      <button class="btn" id="btn-d" onclick="runPreflight('d')">
+        GET /api/data — no custom headers
+      </button>
+    </div>
+
+    <!-- SCENARIO E: POST + JSON — Preflight Triggered -->
+    <div class="card" id="c-e">
+      <div class="card-header">
+        <span class="card-label">Scenario E — POST + JSON</span>
+        <span class="pill p-idle" id="sp-e">IDLE</span>
+      </div>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node nb" id="nb-e">
+            <div class="node-ico">🌐</div>
+            <div class="node-name">Browser</div>
+            <div class="node-port">:5174</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier" id="bx-e">
+              <div class="barrier-tag">🛡 cors</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-e"></div>
+            <div class="pkt" id="pr-e"></div>
+          </div>
+          <div class="node ns" id="ns-e">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+      <div class="hpanel" id="hd-e">
+        <span class="hdim">headers appear after request</span>
+      </div>
+      <button class="btn" id="btn-e" onclick="runPreflight('e')">
+        POST /api/data + Content-Type: application/json
+      </button>
+    </div>
+
+    <!-- SCENARIO F: GET + Authorization — Preflight Triggered -->
+    <div class="card" id="c-f">
+      <div class="card-header">
+        <span class="card-label">Scenario F — GET + Auth Header</span>
+        <span class="pill p-idle" id="sp-f">IDLE</span>
+      </div>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node nb" id="nb-f">
+            <div class="node-ico">🌐</div>
+            <div class="node-name">Browser</div>
+            <div class="node-port">:5174</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier" id="bx-f">
+              <div class="barrier-tag">🛡 cors</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-f"></div>
+            <div class="pkt" id="pr-f"></div>
+          </div>
+          <div class="node ns" id="ns-f">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+      <div class="hpanel" id="hd-f">
+        <span class="hdim">headers appear after request</span>
+      </div>
+      <button class="btn" id="btn-f" onclick="runPreflight('f')">
+        GET /api/data + Authorization: Bearer token
+      </button>
+    </div>
+
+    <!-- SCENARIO G: Preflight Succeeds → Actual Request Fires -->
+    <div class="card" id="c-g">
+      <div class="card-header">
+        <span class="card-label">Scenario G — Preflight Succeeds · POST fires</span>
+        <span class="pill p-idle" id="sp-g">IDLE</span>
+      </div>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="node nb" id="nb-g">
+            <div class="node-ico">🌐</div>
+            <div class="node-name">Browser</div>
+            <div class="node-port">:5174</div>
+          </div>
+          <div class="track">
+            <div class="track-line"></div>
+            <div class="barrier" id="bx-g">
+              <div class="barrier-tag">🛡 cors</div>
+              <div class="barrier-line"></div>
+            </div>
+            <div class="pkt" id="pq-g"></div>
+            <div class="pkt" id="pr-g"></div>
+          </div>
+          <div class="node ns" id="ns-g">
+            <div class="node-ico">⚡</div>
+            <div class="node-name">Server</div>
+            <div class="node-port">:3000</div>
+          </div>
+        </div>
+      </div>
+      <div class="hpanel" id="hd-g">
+        <span class="hdim">headers appear after request</span>
+      </div>
+      <button class="btn" id="btn-g" onclick="runPreflight('g')">
+        POST /api/data-open + Content-Type: application/json &nbsp;·&nbsp; origin is in allowlist
+      </button>
+    </div>
+
+  </div><!-- /.demos-col -->
+
+  <!-- ── RIGHT: STICKY TERMINAL ────────────────────────────────── -->
+  <div class="terminal-col">
+    <div class="terminal">
+      <div class="tbar">
+        <div class="tdots">
+          <div class="td" style="background:#ff5f57"></div>
+          <div class="td" style="background:#febc2e"></div>
+          <div class="td" style="background:#28c840"></div>
+        </div>
+        <div class="ttitle">server · localhost:3000 · live log stream</div>
+        <div class="conn">
+          <div class="cdot" id="cdot"></div>
+          <span id="clabel">connecting</span>
+        </div>
+      </div>
+      <div class="tbody" id="term"></div>
+    </div>
+
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:var(--accent)"></div>request packet</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--success)"></div>response allowed</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--error)"></div>response blocked</div>
+    </div>
+  </div><!-- /.terminal-col -->
+
+  </div><!-- /.page-layout -->
+
+</div><!-- /.wrap -->
+
+<script>
+// ── THEME ─────────────────────────────────────────────────────────────────────
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  html.setAttribute('data-theme', next);
+  document.getElementById('toggle-icon').textContent = next === 'light' ? '🌙' : '☀️';
+  localStorage.setItem('cors-theme', next);
+}
+
+// Sync icon with current theme on load
+(function () {
+  const t = document.documentElement.getAttribute('data-theme');
+  const icon = document.getElementById('toggle-icon');
+  if (icon) icon.textContent = t === 'light' ? '🌙' : '☀️';
+})();
+
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const API_BASE = 'http://localhost:3000';
+
+const CURL_CMDS = [
+  `curl -i -H "Origin: https://www.google.com" ${API_BASE}/api/strict`,
+];
+
+// Populate curl command display spans
+CURL_CMDS.forEach((cmd, i) => {
+  const el = document.getElementById(`cmd-${i}`);
+  if (el) el.textContent = cmd;
+});
+
+
+function copyCmd(idx, btn) {
+  navigator.clipboard.writeText(CURL_CMDS[idx]).then(() => {
+    btn.textContent = 'copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'copy';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ── SSE ───────────────────────────────────────────────────────────────────────
+const term   = document.getElementById('term');
+const cdot   = document.getElementById('cdot');
+const clabel = document.getElementById('clabel');
+
+function ts() {
+  return new Date().toLocaleTimeString('en-US', { hour12: false });
+}
+
+function tlog(html) {
+  const el = document.createElement('div');
+  el.className = 'tl';
+  el.innerHTML = html;
+  term.appendChild(el);
+  term.scrollTop = term.scrollHeight;
+}
+
+function connectSSE() {
+  const es = new EventSource(`${API_BASE}/api/logs`);
+
+  es.onopen = () => {
+    cdot.classList.add('live');
+    clabel.textContent = 'live';
+    tlog(`<span class="tsys">─── connected · waiting for requests ───</span>`);
+  };
+
+  es.onmessage = (e) => {
+    const d = JSON.parse(e.data);
+    if (d.type === 'in') {
+      if (d.preflight) {
+        tlog(`<span class="tts">${ts()}</span><span style="color:var(--warn)">  ↗  </span><span class="tpath">OPTIONS ${escHtml(d.path)}</span><span class="torg">  ←  ${escHtml(d.origin)}</span><span style="color:var(--warn);font-size:0.6rem"> [preflight]</span>`);
+      } else {
+        tlog(`<span class="tts">${ts()}</span><span class="tin">  →  </span><span class="tpath">${escHtml(d.method)} ${escHtml(d.path)}</span><span class="torg">  ←  ${escHtml(d.origin)}</span>`);
+      }
+    } else if (d.type === 'process') {
+      if (d.preflight) {
+        if (d.preflightAllowed) {
+          tlog(`<span class="tts">${ts()}</span><span class="tproc">  ⚙  preflight OPTIONS evaluated · origin in allowlist · </span><span class="tok">sending approval</span>`);
+        } else {
+          tlog(`<span class="tts">${ts()}</span><span class="tproc">  ⚙  preflight OPTIONS evaluated · checking allowlist · </span><span class="tbad">:5174 not in allowlist</span>`);
+        }
+      } else {
+        tlog(`<span class="tts">${ts()}</span><span class="tproc">  ⚙  backend received the request · processed it · sending response...</span>`);
+      }
+    } else if (d.type === 'out') {
+      if (d.preflight) {
+        const cls  = d.acao ? 'tok' : 'tbad';
+        const acao = d.acao ? escHtml(d.acao) : '(denied — :5174 not in allowlist · actual request will be blocked)';
+        tlog(`<span class="tts">${ts()}</span><span style="color:var(--warn)">  ↘  </span><span class="tstat">${escHtml(String(d.status))}</span><span class="${cls}">  ACAO: ${acao}</span><span style="color:var(--warn);font-size:0.6rem"> [preflight]</span>`);
+      } else {
+        const cls  = d.acao ? 'tok' : (d.source === 'curl' ? 'tok' : 'tbad');
+        const acao = d.acao
+          ? escHtml(d.acao)
+          : d.source === 'curl'
+            ? '(none — curl reads response anyway, CORS is browser-only)'
+            : '(none — browser will block JS access)';
+        tlog(`<span class="tts">${ts()}</span><span class="tout">  ←  </span><span class="tstat">${escHtml(String(d.status))}</span><span class="${cls}">  Access-Control-Allow-Origin: ${acao}</span>`);
+      }
+    }
+  };
+
+  es.onerror = () => {
+    cdot.classList.remove('live');
+    clabel.textContent = 'reconnecting';
+    es.close();
+    setTimeout(connectSSE, 3000);
+  };
+}
+
+connectSSE();
+
+// ── ANIMATION ─────────────────────────────────────────────────────────────────
+const S = {
+  b: { endpoint: '/api/strict', busy: false },
+  a: { endpoint: '/api/open',   busy: false },
+};
+
+function $ (id) { return document.getElementById(id); }
+function ms(n)  { return new Promise(r => setTimeout(r, n)); }
+
+function setPkt(pkt, opts) {
+  if ('tr'      in opts) pkt.style.transition = opts.tr;
+  if ('left'    in opts) pkt.style.left       = opts.left;
+  if ('opacity' in opts) pkt.style.opacity    = opts.opacity;
+  if ('color'   in opts) {
+    pkt.style.background = opts.color;
+    pkt.style.boxShadow  = `0 0 10px ${opts.color}cc`;
+  }
+}
+
+async function movePkt(pkt, from, to, dur, color) {
+  setPkt(pkt, { tr: 'none', left: from, opacity: '1', color });
+  pkt.getBoundingClientRect();
+  await ms(16);
+  setPkt(pkt, { tr: `left ${dur}ms cubic-bezier(.4,0,.6,1)`, left: to });
+  await ms(dur + 16);
+}
+
+async function run(id) {
+  const s = S[id];
+  if (s.busy) return;
+  s.busy = true;
+
+  const card = $(`c-${id}`);
+  const pill = $(`sp-${id}`);
+  const nb   = $(`nb-${id}`);
+  const ns   = $(`ns-${id}`);
+  const bx   = $(`bx-${id}`);
+  const pq   = $(`pq-${id}`);
+  const pr   = $(`pr-${id}`);
+  const hd   = $(`hd-${id}`);
+  const btn  = $(`btn-${id}`);
+
+  nb.className   = `node nb glow-b`;
+  ns.className   = `node ns`;
+  bx.className   = `barrier`;
+  card.className = `card is-active`;
+  pill.className = `pill p-sending`;
+  pill.textContent = 'SENDING';
+  btn.disabled   = true;
+  setPkt(pq, { tr: 'none', opacity: '0' });
+  setPkt(pr, { tr: 'none', opacity: '0' });
+
+  hd.innerHTML = `
+    <div class="hr"><span class="hk">Origin:</span><span class="hv">http://localhost:5174</span></div>
+    <div class="hr"><span class="hk">→</span><span class="hv">GET ${s.endpoint}</span></div>`;
+
+  // request packet → server
+  await movePkt(pq, '-36px', 'calc(100% + 36px)', 1100, getComputedColor('--accent'));
+  setPkt(pq, { tr: 'opacity .2s', opacity: '0' });
+
+  ns.className = `node ns glow-s`;
+  pill.textContent = 'WAITING';
+
+  const fetchP = fetch(`${API_BASE}${s.endpoint}`)
+    .then(async res => {
+      const hdrs = {};
+      res.headers.forEach((v, k) => hdrs[k] = v);
+      const data = await res.json();
+      return { ok: true, data, hdrs };
+    })
+    .catch(() => ({ ok: false }));
+
+  await ms(400);
+  const result = await fetchP;
+  ns.className = `node ns`;
+
+  // response packet ← browser
+  if (result.ok) {
+    await movePkt(pr, 'calc(100% + 36px)', '-36px', 1000, getComputedColor('--success'));
+    setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+    nb.className   = `node nb glow-ok`;
+    ns.className   = `node ns glow-ok`;
+    bx.className   = `barrier bx-allowed`;
+    card.className = `card is-allowed`;
+    pill.className = `pill p-allowed`;
+    pill.textContent = '✓ ALLOWED';
+
+    const acao = result.hdrs['access-control-allow-origin'] || '*';
+    hd.innerHTML = `
+      <div class="hr"><span class="hk">Origin:</span><span class="hv">http://localhost:5174</span></div>
+      <div class="hr"><span class="hk">Access-Control-Allow-Origin:</span><span class="hok">${acao}</span></div>
+      <div class="hr"><span class="hk">Response:</span><span class="hok">${JSON.stringify(result.data)}</span></div>`;
+  } else {
+    await movePkt(pr, 'calc(100% + 36px)', '19%', 1000, getComputedColor('--error'));
+    setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+    nb.className   = `node nb glow-err`;
+    ns.className   = `node ns`;   // server is healthy — only browser blocked access
+    bx.className   = `barrier bx-blocked`;
+    card.className = `card is-blocked`;
+    pill.className = `pill p-blocked`;
+    pill.textContent = '✗ BLOCKED';
+
+    hd.innerHTML = `
+      <div class="hr"><span class="hk">Origin:</span><span class="hv">http://localhost:5174</span></div>
+      <div class="hr"><span class="hk">Access-Control-Allow-Origin:</span><span class="hbad">http://localhost:5173</span></div>
+      <div class="hr"><span class="hk">→</span><span class="hbad">mismatch · browser blocked JS from reading response</span></div>`;
+  }
+
+  await ms(4500);
+
+  nb.className   = `node nb`;
+  ns.className   = `node ns`;
+  bx.className   = `barrier`;
+  card.className = `card`;
+  pill.className = `pill p-idle`;
+  pill.textContent = 'IDLE';
+  btn.disabled   = false;
+  s.busy         = false;
+}
+
+function getComputedColor(varName) {
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+}
+
+// ── PREFLIGHT SCENARIOS ───────────────────────────────────────────────────────
+const PF = {
+  d: { endpoint: '/api/data',      method: 'GET',  headers: {},                                       preflight: false },
+  e: { endpoint: '/api/data',      method: 'POST', headers: { 'Content-Type': 'application/json' },  preflight: true,  body: JSON.stringify({ message: 'hello' }) },
+  f: { endpoint: '/api/data',      method: 'GET',  headers: { 'Authorization': 'Bearer sometoken' }, preflight: true  },
+  g: { endpoint: '/api/data-open', method: 'POST', headers: { 'Content-Type': 'application/json' },  preflight: true,  preflightAllowed: true, body: JSON.stringify({ message: 'hello' }) },
+};
+const pfBusy = { d: false, e: false, f: false, g: false };
+
+async function runPreflight(id) {
+  if (pfBusy[id]) return;
+  pfBusy[id] = true;
+
+  const cfg  = PF[id];
+  const card = $(`c-${id}`);
+  const pill = $(`sp-${id}`);
+  const nb   = $(`nb-${id}`);
+  const ns   = $(`ns-${id}`);
+  const bx   = $(`bx-${id}`);
+  const pq   = $(`pq-${id}`);
+  const pr   = $(`pr-${id}`);
+  const hd   = $(`hd-${id}`);
+  const btn  = $(`btn-${id}`);
+
+  nb.className   = 'node nb glow-b';
+  ns.className   = 'node ns';
+  bx.className   = 'barrier';
+  card.className = 'card is-active';
+  pill.className = 'pill p-sending';
+  pill.textContent = cfg.preflight ? 'PREFLIGHT' : 'SENDING';
+  btn.disabled   = true;
+  setPkt(pq, { tr: 'none', opacity: '0' });
+  setPkt(pr, { tr: 'none', opacity: '0' });
+
+  // Start the actual fetch early — it runs in parallel with the animation.
+  // For preflight scenarios it will fail (CORS blocked). For simple GET it succeeds.
+  const fetchP = fetch(`${API_BASE}${cfg.endpoint}`, {
+    method: cfg.method,
+    headers: cfg.headers,
+    ...(cfg.body ? { body: cfg.body } : {}),
+  })
+    .then(async res => {
+      const hdrs = {};
+      res.headers.forEach((v, k) => hdrs[k] = v);
+      const data = await res.json();
+      return { ok: true, data, hdrs };
+    })
+    .catch(() => ({ ok: false }));
+
+  if (cfg.preflight) {
+    // ── Phase 1: OPTIONS preflight ────────────────────────────
+    const reason = cfg.method === 'POST' ? 'Content-Type: application/json' : 'Authorization header';
+    hd.innerHTML = `
+      <div class="hr"><span class="hk">1.</span><span class="hv"> OPTIONS ${cfg.endpoint}</span><span class="hdim"> — preflight</span></div>
+      <div class="hr"><span class="hdim">non-simple: ${reason}</span></div>`;
+
+    // OPTIONS packet (amber) flies to server
+    await movePkt(pq, '-36px', 'calc(100% + 36px)', 900, getComputedColor('--warn'));
+    setPkt(pq, { tr: 'opacity .2s', opacity: '0' });
+    ns.className = 'node ns glow-s';
+    await ms(350);
+    ns.className = 'node ns';
+
+    if (cfg.preflightAllowed) {
+      // ── Phase 1 success: green OPTIONS response comes back ────
+      await movePkt(pr, 'calc(100% + 36px)', '-36px', 800, getComputedColor('--success'));
+      setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+      bx.className = 'barrier bx-allowed';
+      pill.textContent = 'SENDING';
+
+      hd.innerHTML = `
+        <div class="hr"><span class="hk">OPTIONS →</span><span class="hok"> ACAO: * ✓ preflight passed</span></div>
+        <div class="hr"><span class="hdim">2. ${cfg.method} now firing...</span></div>`;
+
+      // ── Phase 2: Actual request fires! ────────────────────────
+      await movePkt(pq, '-36px', 'calc(100% + 36px)', 1000, getComputedColor('--accent'));
+      setPkt(pq, { tr: 'opacity .2s', opacity: '0' });
+      ns.className = 'node ns glow-s';
+      pill.textContent = 'WAITING';
+
+      await ms(400);
+      const result = await fetchP;
+      ns.className = 'node ns';
+
+      if (result.ok) {
+        await movePkt(pr, 'calc(100% + 36px)', '-36px', 1000, getComputedColor('--success'));
+        setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+        nb.className   = 'node nb glow-ok';
+        ns.className   = 'node ns glow-ok';
+        bx.className   = 'barrier bx-allowed';
+        card.className = 'card is-allowed';
+        pill.className = 'pill p-allowed';
+        pill.textContent = '✓ ALLOWED';
+
+        const acao = result.hdrs['access-control-allow-origin'] || '*';
+        hd.innerHTML = `
+          <div class="hr"><span class="hk">OPTIONS → ACAO:</span><span class="hok"> * ✓</span></div>
+          <div class="hr"><span class="hk">${cfg.method} → ACAO:</span><span class="hok"> ${acao}</span></div>
+          <div class="hr"><span class="hk">Response:</span><span class="hok"> ${escHtml(JSON.stringify(result.data))}</span></div>`;
+      } else {
+        card.className = 'card pf-happy-card is-blocked';
+        pill.className = 'pill p-blocked';
+        pill.textContent = '✗ BLOCKED';
+        hd.innerHTML = `<div class="hr"><span class="hbad">request failed</span></div>`;
+      }
+
+    } else {
+      // ── Phase 1 denied: red OPTIONS response comes back ───────
+      await movePkt(pr, 'calc(100% + 36px)', '-36px', 800, getComputedColor('--error'));
+      setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+      // ── Phase 2: Actual request blocked at browser ────────────
+      nb.className = 'node nb glow-err';
+      bx.className = 'barrier bx-blocked';
+      pill.textContent = 'BLOCKED';
+
+      hd.innerHTML = `
+        <div class="hr"><span class="hk">OPTIONS →</span><span class="hbad"> ACAO: http://localhost:5173</span></div>
+        <div class="hr"><span class="hbad">:5174 ≠ :5173 → preflight denied</span></div>
+        <div class="hr"><span class="hdim">2. ${cfg.method} never sent — blocked by browser</span></div>`;
+
+      // Actual request packet pulses at the browser node then fades — it never leaves
+      setPkt(pq, { tr: 'none', left: '-36px', opacity: '0', color: getComputedColor('--error') });
+      await ms(16);
+      setPkt(pq, { tr: 'opacity 0.25s', opacity: '0.7' });
+      await ms(350);
+      setPkt(pq, { tr: 'opacity 0.4s', opacity: '0' });
+      await ms(400);
+
+      await fetchP; // already resolved (failed) — just drain the promise
+
+      card.className = 'card is-blocked';
+      pill.className = 'pill p-blocked';
+      pill.textContent = '✗ BLOCKED';
+    }
+
+  } else {
+    // ── Simple GET: no preflight ──────────────────────────────
+    hd.innerHTML = `
+      <div class="hr"><span class="hk">Origin:</span><span class="hv"> http://localhost:5174</span></div>
+      <div class="hr"><span class="hk">→</span><span class="hv"> GET ${cfg.endpoint}</span><span class="hdim"> — no preflight</span></div>`;
+
+    await movePkt(pq, '-36px', 'calc(100% + 36px)', 1100, getComputedColor('--accent'));
+    setPkt(pq, { tr: 'opacity .2s', opacity: '0' });
+    ns.className = 'node ns glow-s';
+    pill.textContent = 'WAITING';
+
+    await ms(400);
+    const result = await fetchP;
+    ns.className = 'node ns';
+
+    if (result.ok) {
+      await movePkt(pr, 'calc(100% + 36px)', '-36px', 1000, getComputedColor('--success'));
+      setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+      nb.className   = 'node nb glow-ok';
+      ns.className   = 'node ns glow-ok';
+      bx.className   = 'barrier bx-allowed';
+      card.className = 'card is-allowed';
+      pill.className = 'pill p-allowed';
+      pill.textContent = '✓ ALLOWED';
+
+      const acao = result.hdrs['access-control-allow-origin'] || '*';
+      hd.innerHTML = `
+        <div class="hr"><span class="hk">Origin:</span><span class="hv"> http://localhost:5174</span></div>
+        <div class="hr"><span class="hk">Access-Control-Allow-Origin:</span><span class="hok"> ${acao}</span></div>
+        <div class="hr"><span class="hk">Response:</span><span class="hok"> ${escHtml(JSON.stringify(result.data))}</span></div>`;
+    } else {
+      await movePkt(pr, 'calc(100% + 36px)', '19%', 1000, getComputedColor('--error'));
+      setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+      nb.className   = 'node nb glow-err';
+      bx.className   = 'barrier bx-blocked';
+      card.className = 'card is-blocked';
+      pill.className = 'pill p-blocked';
+      pill.textContent = '✗ BLOCKED';
+      hd.innerHTML = `<div class="hr"><span class="hbad">request failed</span></div>`;
+    }
+  }
+
+  await ms(4500);
+
+  nb.className   = 'node nb';
+  ns.className   = 'node ns';
+  bx.className   = 'barrier';
+  card.className = 'card';
+  pill.className = 'pill p-idle';
+  pill.textContent = 'IDLE';
+  btn.disabled   = false;
+  pfBusy[id]     = false;
+}
+
+// ── CURL BYPASS SCENARIO ──────────────────────────────────────────────────────
+let curlBusy = false;
+
+async function runCurl() {
+  if (curlBusy) return;
+  curlBusy = true;
+
+  const card = $('c-c');
+  const pill = $('sp-c');
+  const nb   = $('nb-c');
+  const ns   = $('ns-c');
+  const bx   = $('bx-c');
+  const pq   = $('pq-c');
+  const pr   = $('pr-c');
+  const hd   = $('hd-c');
+  const btn  = $('btn-c');
+
+  nb.className   = 'node node-curl glow-bypass';
+  ns.className   = 'node ns';
+  bx.className   = 'barrier barrier-curl-na';
+  card.className = 'card is-active';
+  pill.className = 'pill p-bypass';
+  pill.textContent = 'SENDING';
+  btn.disabled   = true;
+  setPkt(pq, { tr: 'none', opacity: '0' });
+  setPkt(pr, { tr: 'none', opacity: '0' });
+
+  hd.innerHTML = `
+    <div class="hr"><span class="hk">Origin:</span><span class="hv">https://www.google.com</span></div>
+    <div class="hr"><span class="hk">→</span><span class="hv">GET /api/strict</span></div>
+    <div class="hr"><span class="hdim">curl sends origin freely — no browser to enforce CORS</span></div>`;
+
+  // Packet flies straight through — no CORS barrier stops curl
+  await movePkt(pq, '-36px', 'calc(100% + 36px)', 1100, getComputedColor('--warn'));
+  setPkt(pq, { tr: 'opacity .2s', opacity: '0' });
+
+  ns.className = 'node ns glow-s';
+  pill.textContent = 'WAITING';
+
+  const fetchP = fetch(`${API_BASE}/api/spoof?as=https://www.google.com`)
+    .then(async res => {
+      const data = await res.json();
+      return { ok: true, data };
+    })
+    .catch(() => ({ ok: false }));
+
+  await ms(400);
+  const result = await fetchP;
+  ns.className = 'node ns';
+
+  // Response travels all the way back — curl reads it regardless of ACAO
+  await movePkt(pr, 'calc(100% + 36px)', '-36px', 1000, getComputedColor('--warn'));
+  setPkt(pr, { tr: 'opacity .25s', opacity: '0' });
+
+  nb.className   = 'node node-curl glow-bypass';
+  ns.className   = 'node ns glow-bypass';
+  bx.className   = 'barrier bx-bypass';
+  card.className = 'card is-bypass';
+  pill.className = 'pill p-bypass';
+  pill.textContent = '⚡ BYPASS';
+
+  const responseText = result.ok ? JSON.stringify(result.data) : '(fetch failed)';
+  hd.innerHTML = `
+    <div class="hr"><span class="hk">Origin:</span><span class="hv">https://www.google.com</span></div>
+    <div class="hr"><span class="hk">Access-Control-Allow-Origin:</span><span class="hbad">(none — google.com not in allowlist)</span></div>
+    <div class="hr"><span class="hk">Response:</span><span class="hok">${escHtml(responseText)}</span></div>
+    <div class="hr"><span class="hdim">curl reads the data anyway — CORS is browser-only</span></div>`;
+
+  await ms(4500);
+
+  nb.className   = 'node node-curl';
+  ns.className   = 'node ns';
+  bx.className   = 'barrier barrier-curl-na';
+  card.className = 'card';
+  pill.className = 'pill p-idle';
+  pill.textContent = 'IDLE';
+  btn.disabled   = false;
+  curlBusy       = false;
+}
+
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key.toLowerCase() === 'b') run('b');
+  if (e.key.toLowerCase() === 'a') run('a');
+  if (e.key.toLowerCase() === 'c') runCurl();
+  if (e.key.toLowerCase() === 'd') runPreflight('d');
+  if (e.key.toLowerCase() === 'e') runPreflight('e');
+  if (e.key.toLowerCase() === 'f') runPreflight('f');
+  if (e.key.toLowerCase() === 'g') runPreflight('g');
+});
+</script>
+</body>
+</html>
